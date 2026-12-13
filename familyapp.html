@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f5f0" />
+  <title>บ้านของเรา — แอปจัดการครอบครัว</title>
+
+  <!-- โหลดฟอนต์ภาษาไทยอ่านสบายตา -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- โหลด Tailwind CSS สำหรับจัดวางและตกแต่งหน้าตา -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            warm: {
+              50: '#faf9f6',
+              100: '#f7f5f0',
+              200: '#ebe6dc',
+            },
+            sage: {
+              50: '#f2f7f4',
+              100: '#e1ede6',
+              600: '#2f6f55',
+              700: '#245843',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ปรับแต่งเพิ่มเติมให้ลื่นไหลและสะอาดตาบนมือถือและคอมพิวเตอร์ */
+    body {
+      background-color: #f7f5f0;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeUp 0.24s ease-out both;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-warm-100 text-slate-900">
+  <!-- กล่องแจ้งเตือน Toast มุมจอ -->
+  <div
+    id="toast-container"
+    aria-live="polite"
+    class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"
+  ></div>
+
+  <!-- ส่วนหัวหลักของแอป -->
+  <header class="sticky top-0 z-30 bg-warm-50/95 backdrop-blur-md border-b border-warm-200">
+    <div class="max-w-3xl mx-auto px-4 py-3 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-sage-600 text-white flex items-center justify-center text-lg shadow-xs shrink-0">
+            🏡
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+              บ้านของเรา
+            </h1>
+            <p class="text-xs text-slate-500 truncate">
+              ระบบสมัครสมาชิกและอนุมัติเข้าใช้งานครอบครัว
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span
+            id="admin-lock-pill"
+            class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+          >
+            🔒 ล็อก
+          </span>
+          <button
+            type="button"
+            id="btn-switch-role"
+            onclick="toggleAdminMode()"
+            class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition active:scale-95 bg-slate-900 text-white border-slate-900 hover:bg-slate-800"
+          >
+            ผู้ดูแล
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบนำทางหลัก 3 มุมมอง -->
+      <nav aria-label="เมนูหลัก" class="grid grid-cols-3 gap-1.5 bg-warm-200/75 p-1 rounded-2xl">
+        <button
+          type="button"
+          id="nav-member"
+          onclick="setActiveView('member')"
+          class="py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-slate-900 shadow-2xs"
+        >
+          <span>📝</span>
+          <span>สมัคร / สถานะ</span>
+        </button>
+
+        <button
+          type="button"
+          id="nav-admin"
+          onclick="setActiveView('admin')"
+          class="py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900"
+        >
+          <span>🛡️</span>
+          <span>ผู้ดูแล</span>
+          <span
+            id="pending-count-badge"
+            class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold bg-amber-500 text-white"
+          >
+            0
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="nav-home"
+          onclick="setActiveView('home')"
+          class="py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900"
+        >
+          <span>🏠</span>
+          <span>หน้าบ้าน</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- เนื้อหาหลัก -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 space-y-5">
+    <!-- ========================================================== -->
+    <!-- มุมมองที่ 1: สมัครสมาชิกครอบครัว & ตรวจสอบสถานะการอนุมัติ -->
+    <!-- ========================================================== -->
+    <section id="view-member" class="space-y-4 animate-fade-up">
+      <!-- การ์ดแสดงสถานะคำขอล่าสุดของผู้สมัคร -->
+      <div id="member-status-banner" class="bg-white rounded-3xl border border-warm-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                สถานะคำขอของคุณ
+              </span>
+              <span
+                id="current-status-badge"
+                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"
+              >
+                ยังไม่มีคำขอ
+              </span>
+            </div>
+            <p id="current-status-desc" class="text-sm text-slate-600">
+              กรอกแบบฟอร์มด้านล่างเพื่อส่งคำขอเข้าร่วมพื้นที่ครอบครัวและรอการอนุมัติจากผู้ดูแล
+            </p>
+          </div>
+
+          <button
+            type="button"
+            id="btn-enter-home-from-status"
+            onclick="setActiveView('home')"
+            class="hidden px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition active:scale-95 shrink-0"
+          >
+            เข้าสู่หน้าบ้าน →
+          </button>
+        </div>
+      </div>
+
+      <!-- แบบฟอร์มส่งคำขอสมัครสมาชิก -->
+      <div class="bg-white rounded-3xl border border-warm-200 p-5 sm:p-6 shadow-2xs space-y-4">
+        <div class="space-y-1">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+            ส่งคำขอเข้าร่วมครอบครัว
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            ส่งข้อมูลให้ผู้ดูแลตรวจสอบและกดอนุมัติก่อนเข้าใช้งานหน้าบ้าน
+          </p>
+        </div>
+
+        <form id="member-request-form" onsubmit="handleMemberSubmit(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="input-member-name" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                ชื่อเรียก / ชื่อเล่น <span class="text-rose-600">*</span>
+              </label>
+              <input
+                type="text"
+                id="input-member-name"
+                required
+                maxlength="40"
+                placeholder="เช่น พี่มิ้นต์, น้องต้นกล้า"
+                class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-warm-50/60 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-sage-600 focus:bg-white transition"
+              />
+            </div>
+
+            <div>
+              <label for="select-member-relation" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                ความสัมพันธ์ในบ้าน <span class="text-rose-600">*</span>
+              </label>
+              <select
+                id="select-member-relation"
+                required
+                class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-warm-50/60 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sage-600 focus:bg-white transition"
+              >
+                <option value="" disabled selected>เลือกความสัมพันธ์</option>
+                <option value="คุณพ่อ">คุณพ่อ</option>
+                <option value="คุณแม่">คุณแม่</option>
+                <option value="ลูก">ลูก</option>
+                <option value="ญาติผู้ใหญ่">ญาติผู้ใหญ่</option>
+                <option value="สมาชิกครอบครัว">สมาชิกครอบครัว</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="input-member-note" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              ข้อความถึงผู้ดูแล (ไม่บังคับ)
+            </label>
+            <textarea
+              id="input-member-note"
+              rows="2"
+              maxlength="160"
+              placeholder="เช่น ขอเข้าใช้งานดูรายการของใช้และตารางบ้านครับ"
+              class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-warm-50/60 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-sage-600 focus:bg-white transition resize-none"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3 px-5 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-xs transition"
+          >
+            ส่งคำขอเข้าร่วมครอบครัว
+          </button>
+        </form>
+      </div>
+
+      <!-- รายการคำขอและรายชื่อสมาชิกในระบบ (เริ่มต้นว่างเปล่าจนกว่าจะมีการส่งคำขอ) -->
+      <div class="bg-white rounded-3xl border border-warm-200 p-5 sm:p-6 shadow-2xs space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-900">
+            รายการคำขอในเครื่องนี้
+          </h3>
+          <span id="member-list-count" class="text-xs font-medium text-slate-500">
+            0 รายการ
+          </span>
+        </div>
+        <div id="member-requests-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- มุมมองที่ 2: หน้าผู้ดูแล (ล็อกด้วยรหัสผู้ดูแลก่อนปลดล็อก) -->
+    <!-- ========================================================== -->
+    <section id="view-admin" class="hidden space-y-4 animate-fade-up">
+      <!-- กล่องล็อกด้วยรหัสสำหรับผู้ดูแล -->
+      <div id="admin-pin-gate" class="bg-white rounded-3xl border border-warm-200 p-5 sm:p-6 shadow-2xs space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white text-xl flex items-center justify-center shrink-0">
+            🔐
+          </div>
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+              พื้นที่ผู้ดูแลระบบบ้าน
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+              กรอกรหัสผู้ดูแลเพื่อปลดล็อก
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+              ต้องกรอกรหัสผู้ดูแลให้ถูกต้องก่อนจึงจะดูคำขอและกดอนุมัติหรือปฏิเสธได้
+            </p>
+          </div>
+        </div>
+
+        <form id="admin-pin-form" onsubmit="handleAdminPinSubmit(event)" class="space-y-3.5">
+          <div>
+            <label for="input-admin-pin" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              รหัสผู้ดูแล
+            </label>
+            <input
+              type="password"
+              id="input-admin-pin"
+              maxlength="32"
+              autocomplete="off"
+              placeholder="กรอกรหัสผู้ดูแล"
+              class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-warm-50/70 text-slate-900 placeholder-slate-400 text-center tracking-[0.15em] font-bold text-base focus:outline-none focus:ring-2 focus:ring-sage-600 focus:bg-white transition"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-xs transition flex items-center justify-center gap-2"
+          >
+            <span>🔓 ปลดล็อกหน้าผู้ดูแล</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- แผงจัดการคำขอและรายชื่อสมาชิก (แสดงเมื่อปลดล็อกรหัสสำเร็จแล้ว) -->
+      <div id="admin-panel" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl border border-warm-200 p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-sage-100 text-sage-700 border border-sage-200">
+              🔓 ปลดล็อกโหมดผู้ดูแลแล้ว
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">
+              จัดการคำขอเข้าใช้งานครอบครัว
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="resetEmptyState()"
+              class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition"
+            >
+              ล้างข้อมูลทั้งหมด
+            </button>
+            <button
+              type="button"
+              onclick="lockAdminPanel()"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition"
+            >
+              🔒 ล็อกหน้าผู้ดูแล
+            </button>
+          </div>
+        </div>
+
+        <!-- สรุปจำนวนสมาชิกแยกตามสถานะ -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white rounded-2xl border border-warm-200 p-3.5 text-center">
+            <div id="stat-pending" class="text-xl sm:text-2xl font-bold text-amber-600">0</div>
+            <div class="text-xs text-slate-500 mt-0.5">รออนุมัติ</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-warm-200 p-3.5 text-center">
+            <div id="stat-approved" class="text-xl sm:text-2xl font-bold text-sage-600">0</div>
+            <div class="text-xs text-slate-500 mt-0.5">อนุมัติแล้ว</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-warm-200 p-3.5 text-center">
+            <div id="stat-rejected" class="text-xl sm:text-2xl font-bold text-rose-600">0</div>
+            <div class="text-xs text-slate-500 mt-0.5">ปฏิเสธ</div>
+          </div>
+        </div>
+
+        <!-- รายการคำขอรออนุมัติ -->
+        <div class="bg-white rounded-3xl border border-warm-200 p-5 shadow-2xs space-y-3">
+          <h3 class="text-base font-bold text-slate-900">คำขอรออนุมัติ</h3>
+          <div id="admin-pending-list" class="space-y-3"></div>
+        </div>
+
+        <!-- รายชื่อสมาชิกทั้งหมด -->
+        <div class="bg-white rounded-3xl border border-warm-200 p-5 shadow-2xs space-y-3">
+          <h3 class="text-base font-bold text-slate-900">รายชื่อคำขอและสมาชิกทั้งหมด</h3>
+          <div id="admin-all-members-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- มุมมองที่ 3: หน้าบ้าน (เปิดใช้งานได้เมื่อได้รับการอนุมัติแล้ว) -->
+    <!-- ========================================================== -->
+    <section id="view-home" class="hidden space-y-4 animate-fade-up">
+      <!-- หน้าจอแจ้งเตือนกรณีที่ยังไม่ได้รับการอนุมัติ -->
+      <div id="home-locked-card" class="bg-white rounded-3xl border border-warm-200 p-6 text-center shadow-2xs space-y-3">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-700 text-2xl flex items-center justify-center">
+          ⏳
+        </div>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+          ยังเข้าใช้งานหน้าบ้านไม่ได้ในขณะนี้
+        </h2>
+        <p id="home-locked-reason" class="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+          ต้องส่งคำขอเข้าร่วมครอบครัวและได้รับการอนุมัติจากผู้ดูแลก่อนจึงจะเข้าใช้งานพื้นที่ภายในบ้านได้
+        </p>
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onclick="setActiveView('member')"
+            class="px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold transition"
+          >
+            ไปหน้าสมัคร / ตรวจสอบสถานะ
+          </button>
+          <button
+            type="button"
+            onclick="setActiveView('admin')"
+            class="px-4 py-2.5 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition"
+          >
+            ไปหน้าผู้ดูแล
+          </button>
+        </div>
+      </div>
+
+      <!-- พื้นที่หน้าบ้าน (แสดงเมื่อสถานะของผู้ใช้ปัจจุบันเป็น "อนุมัติแล้ว") -->
+      <div id="home-unlocked-content" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl border border-sage-200 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="space-y-1">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-sage-100 text-sage-700">
+              ✅ อนุมัติเข้าใช้งานแล้ว
+            </span>
+            <h2 id="home-welcome-title" class="text-lg sm:text-xl font-bold text-slate-900">
+              ยินดีต้อนรับสู่หน้าบ้าน
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              พื้นที่ว่างพร้อมสำหรับเพิ่มรายการของใช้ งานบ้าน หรือบันทึกของครอบครัว
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onclick="setActiveView('member')"
+            class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition shrink-0"
+          >
+            ดูสถานะของฉัน
+          </button>
+        </div>
+
+        <!-- การ์ดเพิ่มรายการอย่างง่ายในหน้าบ้าน (เริ่มต้นว่างเปล่า) -->
+        <div class="bg-white rounded-3xl border border-warm-200 p-5 shadow-2xs space-y-3">
+          <h3 class="text-base font-bold text-slate-900">บันทึกย่อ / รายการในบ้าน</h3>
+          <form onsubmit="handleAddHomeNote(event)" class="flex gap-2">
+            <input
+              type="text"
+              id="input-home-note"
+              maxlength="100"
+              placeholder="พิมพ์รายการใหม่ เช่น ซื้อนม, รดน้ำต้นไม้..."
+              class="flex-1 px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-warm-50/60 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sage-600 focus:bg-white transition"
+            />
+            <button
+              type="submit"
+              class="px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold transition shrink-0"
+            >
+              เพิ่ม
+            </button>
+          </form>
+          <div id="home-notes-list" class="space-y-2 pt-1"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-3xl w-full mx-auto px-4 py-5 text-center text-xs text-slate-400">
+    บ้านของเรา — ตัวต้นแบบระบบสมัครและอนุมัติสมาชิกครอบครัว
+  </footer>
+
+  <script>
+    // =========================================================================
+    // การตั้งค่าและสถานะเริ่มต้น (เริ่มต้นแบบว่างเปล่า ไม่มีข้อมูลตัวอย่าง)
+    // =========================================================================
+    const STORAGE_KEY = 'family_hub_empty_v1';
+    const ADMIN_ACCESS_CODE = 'admin9010';
+
+    function createEmptyState() {
+      return {
+        activeView: 'member',
+        adminUnlocked: false,
+        currentUserRequestId: null,
+        requests: [],
+        homeNotes: [],
+      };
+    }
+
+    let state = createEmptyState();
+
+    // โหลดข้อมูลจาก localStorage อย่างปลอดภัย
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          state = createEmptyState();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        state = {
+          activeView: ['member', 'admin', 'home'].includes(parsed.activeView)
+            ? parsed.activeView
+            : 'member',
+          adminUnlocked: Boolean(parsed.adminUnlocked),
+          currentUserRequestId: parsed.currentUserRequestId || null,
+          requests: Array.isArray(parsed.requests) ? parsed.requests : [],
+          homeNotes: Array.isArray(parsed.homeNotes) ? parsed.homeNotes : [],
+        };
+      } catch (err) {
+        console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล:', err);
+        state = createEmptyState();
+      }
+    }
+
+    // บันทึกสถานะลง localStorage
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('เกิดข้อผิดพลาดในการบันทึกข้อมูล:', err);
+      }
+    }
+
+    // ป้องกัน XSS เมื่อแทรกข้อความลง HTML
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // แสดงข้อความแจ้งเตือนชั่วคราว
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-sage-700 text-white border-sage-800',
+        warning: 'bg-amber-600 text-white border-amber-700',
+        danger: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-800',
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-md text-xs sm:text-sm font-semibold animate-fade-up ${
+        styles[type] || styles.info
+      }`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // การเปลี่ยนมุมมองและสิทธิ์ผู้ดูแล
+    // =========================================================================
+    function setActiveView(viewName) {
+      if (!['member', 'admin', 'home'].includes(viewName)) return;
+
+      if (viewName === 'home') {
+        const currentReq = getCurrentUserRequest();
+        if (!currentReq || currentReq.status !== 'approved') {
+          state.activeView = 'home';
+          saveState();
+          renderAll();
+          showToast('ต้องได้รับการอนุมัติจากผู้ดูแลก่อนจึงจะเข้าใช้งานหน้าบ้านได้ครับ', 'warning');
+          return;
+        }
+      }
+
+      state.activeView = viewName;
+      saveState();
+      renderAll();
+    }
+
+    function toggleAdminMode() {
+      if (state.activeView === 'admin') {
+        setActiveView('member');
+      } else {
+        setActiveView('admin');
+      }
+    }
+
+    function handleAdminPinSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById('input-admin-pin');
+      const code = (input?.value || '').trim();
+
+      if (!code) {
+        showToast('กรุณากรอกรหัสผู้ดูแลก่อนครับ', 'warning');
+        input?.focus();
+        return;
+      }
+
+      if (code === ADMIN_ACCESS_CODE) {
+        state.adminUnlocked = true;
+        if (input) input.value = '';
+        saveState();
+        renderAll();
+        showToast('ปลดล็อกหน้าผู้ดูแลเรียบร้อยแล้วครับ', 'success');
+      } else {
+        state.adminUnlocked = false;
+        saveState();
+        renderAdminView();
+        showToast('รหัสผู้ดูแลไม่ถูกต้องครับ', 'danger');
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+      }
+    }
+
+    function lockAdminPanel() {
+      state.adminUnlocked = false;
+      saveState();
+      renderAll();
+      showToast('ล็อกหน้าผู้ดูแลกลับคืนแล้วครับ', 'info');
+    }
+
+    function resetEmptyState() {
+      state = createEmptyState();
+      saveState();
+      renderAll();
+      showToast('ล้างข้อมูลทั้งหมดกลับเป็นค่าว่างแล้วครับ', 'info');
+    }
+
+    // =========================================================================
+    // การสมัครสมาชิกและการอนุมัติคำขอ
+    // =========================================================================
+    function getCurrentUserRequest() {
+      if (!state.currentUserRequestId) return null;
+      return state.requests.find((item) => item.id === state.currentUserRequestId) || null;
+    }
+
+    function handleMemberSubmit(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('input-member-name');
+      const relationSelect = document.getElementById('select-member-relation');
+      const noteInput = document.getElementById('input-member-note');
+
+      const name = (nameInput?.value || '').trim();
+      const relation = (relationSelect?.value || '').trim();
+      const note = (noteInput?.value || '').trim();
+
+      if (!name || !relation) {
+        showToast('กรุณากรอกชื่อเรียกและเลือกความสัมพันธ์ให้ครบครับ', 'warning');
+        return;
+      }
+
+      const newRequest = {
+        id: 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        relation,
+        note,
+        status: 'pending',
+        createdAt: new Date().toLocaleString('th-TH', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        }),
+      };
+
+      state.requests.unshift(newRequest);
+      state.currentUserRequestId = newRequest.id;
+      saveState();
+
+      if (nameInput) nameInput.value = '';
+      if (relationSelect) relationSelect.value = '';
+      if (noteInput) noteInput.value = '';
+
+      renderAll();
+      showToast('ส่งคำขอเข้าร่วมครอบครัวเรียบร้อยแล้ว รอผู้ดูแลอนุมัติครับ', 'success');
+    }
+
+    function updateRequestStatus(requestId, nextStatus) {
+      if (!state.adminUnlocked) {
+        showToast('กรุณาปลดล็อกรหัสผู้ดูแลก่อนทำรายการครับ', 'warning');
+        return;
+      }
+
+      if (!['approved', 'rejected', 'pending'].includes(nextStatus)) return;
+
+      const target = state.requests.find((item) => item.id === requestId);
+      if (!target) return;
+
+      target.status = nextStatus;
+      saveState();
+      renderAll();
+
+      const labelMap = {
+        approved: `อนุมัติคำขอของ "${target.name}" แล้วครับ`,
+        rejected: `ปฏิเสธคำขอของ "${target.name}" แล้วครับ`,
+        pending: `เปลี่ยนคำขอของ "${target.name}" เป็นรออนุมัติแล้วครับ`,
+      };
+      showToast(labelMap[nextStatus], nextStatus === 'approved' ? 'success' : 'info');
+    }
+
+    function deleteRequest(requestId) {
+      if (!state.adminUnlocked) {
+        showToast('กรุณาปลดล็อกรหัสผู้ดูแลก่อนลบรายการครับ', 'warning');
+        return;
+      }
+
+      state.requests = state.requests.filter((item) => item.id !== requestId);
+      if (state.currentUserRequestId === requestId) {
+        state.currentUserRequestId = state.requests[0]?.id || null;
+      }
+      saveState();
+      renderAll();
+      showToast('ลบรายการเรียบร้อยแล้วครับ', 'info');
+    }
+
+    // =========================================================================
+    // การจัดการบันทึกย่อในหน้าบ้าน (เมื่อได้รับการอนุมัติแล้ว)
+    // =========================================================================
+    function handleAddHomeNote(event) {
+      event.preventDefault();
+      const currentReq = getCurrentUserRequest();
+      if (!currentReq || currentReq.status !== 'approved') {
+        showToast('ต้องได้รับการอนุมัติก่อนจึงจะเพิ่มรายการในหน้าบ้านได้ครับ', 'warning');
+        return;
+      }
+
+      const input = document.getElementById('input-home-note');
+      const text = (input?.value || '').trim();
+      if (!text) return;
+
+      state.homeNotes.unshift({
+        id: 'note_' + Date.now(),
+        text,
+        author: currentReq.name,
+      });
+
+      if (input) input.value = '';
+      saveState();
+      renderHomeView();
+    }
+
+    function deleteHomeNote(noteId) {
+      state.homeNotes = state.homeNotes.filter((n) => n.id !== noteId);
+      saveState();
+      renderHomeView();
+    }
+
+    // =========================================================================
+    // การวาดหน้าจอ (Render)
+    // =========================================================================
+    function renderStatusBadge(status) {
+      if (status === 'approved') {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage-100 text-sage-700 border border-sage-200">✅ อนุมัติแล้ว</span>';
+      }
+      if (status === 'rejected') {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200">❌ ปฏิเสธ</span>';
+      }
+      return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">⏳ รออนุมัติ</span>';
+    }
+
+    function renderHeaderAndNav() {
+      const pendingCount = state.requests.filter((r) => r.status === 'pending').length;
+      const badge = document.getElementById('pending-count-badge');
+      if (badge) badge.textContent = String(pendingCount);
+
+      const lockPill = document.getElementById('admin-lock-pill');
+      if (lockPill) {
+        if (state.adminUnlocked) {
+          lockPill.textContent = '🔓 ปลดล็อก';
+          lockPill.className =
+            'hidden sm:inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sage-50 text-sage-700 border border-sage-200';
+        } else {
+          lockPill.textContent = '🔒 ล็อก';
+          lockPill.className =
+            'hidden sm:inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        }
+      }
+
+      const switchBtn = document.getElementById('btn-switch-role');
+      if (switchBtn) {
+        if (state.activeView === 'admin') {
+          switchBtn.textContent = 'กลับหน้าสมัคร';
+          switchBtn.className =
+            'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition active:scale-95 bg-sage-600 text-white border-sage-600 hover:bg-sage-700';
+        } else {
+          switchBtn.textContent = state.adminUnlocked ? 'ผู้ดูแล (เปิดอยู่)' : 'ผู้ดูแล';
+          switchBtn.className =
+            'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition active:scale-95 bg-slate-900 text-white border-slate-900 hover:bg-slate-800';
+        }
+      }
+
+      const views = ['member', 'admin', 'home'];
+      views.forEach((v) => {
+        const section = document.getElementById(`view-${v}`);
+        const navBtn = document.getElementById(`nav-${v}`);
+        const isActive = state.activeView === v;
+
+        if (section) section.classList.toggle('hidden', !isActive);
+        if (navBtn) {
+          navBtn.className = isActive
+            ? 'py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-slate-900 shadow-2xs'
+            : 'py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900';
+        }
+      });
+    }
+
+    function renderMemberView() {
+      const currentReq = getCurrentUserRequest();
+      const statusBadge = document.getElementById('current-status-badge');
+      const statusDesc = document.getElementById('current-status-desc');
+      const enterHomeBtn = document.getElementById('btn-enter-home-from-status');
+
+      if (!currentReq) {
+        if (statusBadge) {
+          statusBadge.className =
+            'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+          statusBadge.textContent = 'ยังไม่มีคำขอ';
+        }
+        if (statusDesc) {
+          statusDesc.textContent =
+            'กรอกแบบฟอร์มด้านล่างเพื่อส่งคำขอเข้าร่วมพื้นที่ครอบครัวและรอการอนุมัติจากผู้ดูแล';
+        }
+        if (enterHomeBtn) enterHomeBtn.classList.add('hidden');
+      } else if (currentReq.status === 'approved') {
+        if (statusBadge) {
+          statusBadge.className =
+            'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage-100 text-sage-700 border border-sage-200';
+          statusBadge.textContent = '✅ อนุมัติแล้ว';
+        }
+        if (statusDesc) {
+          statusDesc.textContent = `คำขอของ "${currentReq.name}" (${currentReq.relation}) ได้รับการอนุมัติแล้ว สามารถเข้าใช้งานหน้าบ้านได้`;
+        }
+        if (enterHomeBtn) enterHomeBtn.classList.remove('hidden');
+      } else if (currentReq.status === 'rejected') {
+        if (statusBadge) {
+          statusBadge.className =
+            'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200';
+          statusBadge.textContent = '❌ ปฏิเสธ';
+        }
+        if (statusDesc) {
+          statusDesc.textContent = `คำขอของ "${currentReq.name}" (${currentReq.relation}) ยังไม่ได้รับการอนุมัติในรอบนี้`;
+        }
+        if (enterHomeBtn) enterHomeBtn.classList.add('hidden');
+      } else {
+        if (statusBadge) {
+          statusBadge.className =
+            'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+          statusBadge.textContent = '⏳ รออนุมัติ';
+        }
+        if (statusDesc) {
+          statusDesc.textContent = `ส่งคำขอของ "${currentReq.name}" (${currentReq.relation}) แล้ว กำลังรอผู้ดูแลตรวจสอบและอนุมัติ`;
+        }
+        if (enterHomeBtn) enterHomeBtn.classList.add('hidden');
+      }
+
+      const listEl = document.getElementById('member-requests-list');
+      const countEl = document.getElementById('member-list-count');
+      if (countEl) countEl.textContent = `${state.requests.length} รายการ`;
+
+      if (!listEl) return;
+      if (state.requests.length === 0) {
+        listEl.innerHTML =
+          '<p class="text-sm text-slate-400 py-4 text-center">ยังไม่มีคำขอในระบบ</p>';
+        return;
+      }
+
+      listEl.innerHTML = state.requests
+        .map(
+          (item) => `
+          <div class="p-3.5 rounded-2xl border border-warm-200 bg-warm-50/50 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(item.name)}</span>
+                <span class="text-xs text-slate-500">• ${escapeHtml(item.relation)}</span>
+              </div>
+              ${
+                item.note
+                  ? `<p class="text-xs text-slate-600 mt-0.5 truncate">${escapeHtml(item.note)}</p>`
+                  : ''
+              }
+              <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.createdAt)}</p>
+            </div>
+            <div class="shrink-0">
+              ${renderStatusBadge(item.status)}
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function renderAdminView() {
+      const gateEl = document.getElementById('admin-pin-gate');
+      const panelEl = document.getElementById('admin-panel');
+
+      if (!state.adminUnlocked) {
+        if (gateEl) gateEl.classList.remove('hidden');
+        if (panelEl) panelEl.classList.add('hidden');
+        return;
+      }
+
+      if (gateEl) gateEl.classList.add('hidden');
+      if (panelEl) panelEl.classList.remove('hidden');
+
+      const pendingList = state.requests.filter((r) => r.status === 'pending');
+      const approvedCount = state.requests.filter((r) => r.status === 'approved').length;
+      const rejectedCount = state.requests.filter((r) => r.status === 'rejected').length;
+
+      const statPending = document.getElementById('stat-pending');
+      const statApproved = document.getElementById('stat-approved');
+      const statRejected = document.getElementById('stat-rejected');
+      if (statPending) statPending.textContent = String(pendingList.length);
+      if (statApproved) statApproved.textContent = String(approvedCount);
+      if (statRejected) statRejected.textContent = String(rejectedCount);
+
+      const pendingContainer = document.getElementById('admin-pending-list');
+      if (pendingContainer) {
+        if (pendingList.length === 0) {
+          pendingContainer.innerHTML =
+            '<p class="text-sm text-slate-400 py-4 text-center">ไม่มีคำขอที่รออนุมัติในขณะนี้</p>';
+        } else {
+          pendingContainer.innerHTML = pendingList
+            .map(
+              (item) => `
+              <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="space-y-0.5">
+                  <div class="font-bold text-sm text-slate-900">
+                    ${escapeHtml(item.name)} <span class="font-normal text-slate-500">(${escapeHtml(item.relation)})</span>
+                  </div>
+                  ${
+                    item.note
+                      ? `<p class="text-xs text-slate-600">"${escapeHtml(item.note)}"</p>`
+                      : ''
+                  }
+                  <p class="text-[11px] text-slate-400">ส่งเมื่อ ${escapeHtml(item.createdAt)}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onclick="updateRequestStatus('${escapeHtml(item.id)}', 'approved')"
+                    class="px-3.5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold transition active:scale-95"
+                  >
+                    อนุมัติ
+                  </button>
+                  <button
+                    type="button"
+                    onclick="updateRequestStatus('${escapeHtml(item.id)}', 'rejected')"
+                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold transition active:scale-95"
+                  >
+                    ปฏิเสธ
+                  </button>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+        }
+      }
+
+      const allContainer = document.getElementById('admin-all-members-list');
+      if (allContainer) {
+        if (state.requests.length === 0) {
+          allContainer.innerHTML =
+            '<p class="text-sm text-slate-400 py-4 text-center">ยังไม่มีรายชื่อในระบบ</p>';
+        } else {
+          allContainer.innerHTML = state.requests
+            .map(
+              (item) => `
+              <div class="p-3.5 rounded-2xl border border-warm-200 bg-warm-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm text-slate-900">${escapeHtml(item.name)}</span>
+                    <span class="text-xs text-slate-500">• ${escapeHtml(item.relation)}</span>
+                    ${renderStatusBadge(item.status)}
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.createdAt)}</p>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${
+                    item.status !== 'approved'
+                      ? `<button type="button" onclick="updateRequestStatus('${escapeHtml(item.id)}', 'approved')" class="px-2.5 py-1.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold transition">อนุมัติ</button>`
+                      : ''
+                  }
+                  ${
+                    item.status !== 'rejected'
+                      ? `<button type="button" onclick="updateRequestStatus('${escapeHtml(item.id)}', 'rejected')" class="px-2.5 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">ปฏิเสธ</button>`
+                      : ''
+                  }
+                  <button
+                    type="button"
+                    onclick="deleteRequest('${escapeHtml(item.id)}')"
+                    class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 text-xs font-semibold transition"
+                  >
+                    ลบ
+                  </button>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+        }
+      }
+    }
+
+    function renderHomeView() {
+      const lockedCard = document.getElementById('home-locked-card');
+      const unlockedContent = document.getElementById('home-unlocked-content');
+      const reasonEl = document.getElementById('home-locked-reason');
+      const welcomeTitle = document.getElementById('home-welcome-title');
+
+      const currentReq = getCurrentUserRequest();
+      const isApproved = Boolean(currentReq && currentReq.status === 'approved');
+
+      if (!isApproved) {
+        if (lockedCard) lockedCard.classList.remove('hidden');
+        if (unlockedContent) unlockedContent.classList.add('hidden');
+        if (reasonEl) {
+          if (!currentReq) {
+            reasonEl.textContent =
+              'ยังไม่มีคำขอเข้าร่วมครอบครัว กรุณาส่งคำขอและรอให้ผู้ดูแลอนุมัติก่อนครับ';
+          } else if (currentReq.status === 'rejected') {
+            reasonEl.textContent = `คำขอของ "${currentReq.name}" ยังไม่ได้รับการอนุมัติ จึงยังไม่สามารถเข้าใช้งานหน้าบ้านได้ครับ`;
+          } else {
+            reasonEl.textContent = `คำขอของ "${currentReq.name}" อยู่ระหว่างรออนุมัติจากผู้ดูแลครับ`;
+          }
+        }
+        return;
+      }
+
+      if (lockedCard) lockedCard.classList.add('hidden');
+      if (unlockedContent) unlockedContent.classList.remove('hidden');
+      if (welcomeTitle) {
+        welcomeTitle.textContent = `ยินดีต้อนรับสู่หน้าบ้าน, ${currentReq.name}`;
+      }
+
+      const notesContainer = document.getElementById('home-notes-list');
+      if (!notesContainer) return;
+
+      if (state.homeNotes.length === 0) {
+        notesContainer.innerHTML =
+          '<p class="text-sm text-slate-400 py-3 text-center">ยังไม่มีรายการในหน้าบ้าน</p>';
+        return;
+      }
+
+      notesContainer.innerHTML = state.homeNotes
+        .map(
+          (note) => `
+          <div class="p-3 rounded-2xl border border-warm-200 bg-warm-50/60 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-slate-800 break-words">${escapeHtml(note.text)}</p>
+              <p class="text-[11px] text-slate-400">โดย ${escapeHtml(note.author)}</p>
+            </div>
+            <button
+              type="button"
+              onclick="deleteHomeNote('${escapeHtml(note.id)}')"
+              class="px-2.5 py-1 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+            >
+              ลบ
+            </button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function renderAll() {
+      renderHeaderAndNav();
+      renderMemberView();
+      renderAdminView();
+      renderHomeView();
+    }
+
+    // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
